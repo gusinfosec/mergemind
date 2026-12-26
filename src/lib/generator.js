@@ -18,7 +18,7 @@ Diff (trimmed):
 ${diff.slice(0, 12000)}`
   }];
   const r = await client.chat.completions.create({
-    model: "gpt-4o-mini", temperature: 0.2, messages
+    model: "gpt-6-luna", messages
   });
   return r.choices[0].message.content;
 }
