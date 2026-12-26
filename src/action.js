@@ -255,6 +255,16 @@ const ISO_2022_RE =
 // SOC 2 Trust Services Criteria: CC1.1–CC9.2, plus the A1/C1/PI1/P category codes.
 const SOC2_TSC_RE = /^(?:CC[1-9]\.[1-9]|A1\.[1-3]|C1\.[12]|PI1\.[1-3]|P[1-8](?:\.[1-3])?)$/;
 
+function extractRiskLevel(output) {
+  const match = String(output || "").match(/^##\s*Risk Level\s*\n+\s*(.*?)\s*$/im);
+  if (!match) return null;
+  const level = match[1].trim().replace(/^[*_`]+|[*_`.]+$/g, "").toLowerCase();
+  if (level === "low") return "Low";
+  if (level === "medium") return "Medium";
+  if (level === "high") return "High";
+  return null;
+}
+
 function cleanCitations(output) {
   const rejected = [];
 
@@ -354,6 +364,10 @@ Analyze this ${isGitlab() ? "GitLab merge request" : "GitHub pull request"} diff
 ## Summary
 ## Risk Level
 State exactly one of: Low, Medium, High
+Definitions:
+- Low: No behavior change. A rename, comment, typo, or formatting change that does not change behavior is always Low. Also Low for a small documentation or test-only change with no security, data, or compliance impact.
+- Medium: Changes behavior in a limited way, or adds a moderate security, data, or compliance concern that is contained and does not expose data or access.
+- High: Introduces a serious security, data, access, or compliance risk, such as a secret in code, a removed access check, sensitive data in logs, or broken authentication/authorization.
 ${complianceSection}
 Diff:
 ${usableDiff}`;
@@ -389,6 +403,14 @@ ${usableDiff}`;
     // Only the paid path emits control identifiers worth policing.
     const output = isPro ? cleanCitations(raw) : raw;
 
+    // A risk level is required. Fail clearly rather than posting an unrated review.
+    if (!extractRiskLevel(output)) {
+      console.error(
+        "MergeMind could not determine a valid risk level (expected Low, Medium, or High) — failing instead of posting an unrated analysis."
+      );
+      process.exit(1);
+    }
+
     // 5. Post to the PR (GitHub first, then GitLab), else log.
     const posted =
       (await postGithubComment(output)) || (await postGitlabNote(output));
@@ -412,5 +434,6 @@ export {
   postGithubComment,
   postGitlabNote,
   cleanCitations,
+  extractRiskLevel,
   run,
 };
