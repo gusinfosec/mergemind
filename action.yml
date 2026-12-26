@@ -13,7 +13,7 @@
 #     analyze:
 #       runs-on: ubuntu-latest
 #       steps:
-#         - uses: actions/checkout@v4
+#         - uses: actions/checkout@v5
 #           with:
 #             fetch-depth: 0   # full history so the diff range resolves
 #         - uses: gusinfosec/mergemind@v1
@@ -54,9 +54,9 @@ runs:
   using: "composite"
   steps:
     - name: Setup Node.js
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@v5
       with:
-        node-version: 20
+        node-version: 24
 
     - name: Run MergeMind
       shell: bash
